@@ -107,7 +107,27 @@ window.HERO_STATE = {
   ],
   badges: [],
   // Completed Quest History (populated as Antigravity grades sessions)
-  questLog: []
+  questLog: [],
+  // Living Farm Dual-Point State (AI grants seedPts for practice & maturePts for quality; user clicks to grow!)
+  farm: {
+    version: 1,
+    zones: {
+      "vector":         { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "sliding-window": { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "hashmap":        { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "binary-search":  { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "linked-list":    { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "tree-dfs":       { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "graph-bfs":      { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "dp":             { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "cpp-sys":        { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "cpp-syntax":     { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "stl-defense":    { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "bigo":           { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "pasture":        { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] },
+      "flowers":        { qty: 0, quality: 0, seedPts: 0, maturePts: 0, grade: "—", comments: [] }
+    }
+  }
 };
 
 // Zero-spoiler quest presets aligned with Week 2 schedule + Custom / Boss modes

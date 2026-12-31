@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Whiteboard Hero — C++ 修煉農莊 RPG Dashboard</title>
+  <link rel="stylesheet" href="./dashboard.css" />
+</head>
+<body>
+  <div class="farm-shell">
+    <div class="container">
+
+      <!-- =============================================================== -->
+      <!-- 1. PURE HAND-CRAFTED PIXEL FARM VIEWPORT (ZERO HUD OVERLAYS!)   -->
+      <!-- =============================================================== -->
+      <section aria-label="手繪級像素農莊主畫面" class="wood-frame-outer">
+        <div id="farm-stage" class="farm-stage">
+          <div class="farm-media-clip">
+            <img
+              id="farm-base-img"
+              src="./assets/farm_base_map.webp"
+              alt="Whiteboard Hero 16-bit Pixel Art Farmstead"
+              class="farm-base-img"
+              draggable="false"
+            />
+            <canvas id="farm-overlay" width="640" height="360" class="pixel-layer"></canvas>
+          </div>
+
+          <svg id="popover-connector" class="popover-connector hidden"></svg>
+          <div id="farm-hover-tip" class="farm-hover-tip hidden"></div>
+          <div id="farm-pop-layer" class="farm-pop-layer"></div>
+
+          <!-- IN-SCENE TWO-CHOICE WOODEN GROWTH POPOVER -->
+          <div id="growth-popover" class="growth-popover hidden" role="dialog" aria-label="選擇成長方式">
+            <div class="pop-header">
+              <div style="min-width: 0;">
+                <div id="pop-cat" class="pop-cat">農田 #1 · C++ 核心容器</div>
+                <div id="pop-title" class="pop-title font-rpg">🥕 std::vector 紅蘿蔔田</div>
+              </div>
+              <button id="pop-close" type="button" class="pop-close" aria-label="關閉">&times;</button>
+            </div>
+
+            <div class="pop-choices-grid">
+              <button id="pop-choice-qty" type="button" class="choice-card">
+                <div class="choice-top">
+                  <span class="choice-icon">🌱</span>
+                  <span id="pop-qty-pts" class="pts-badge-qty font-mono">0 點</span>
+                </div>
+                <div>
+                  <div class="choice-title-qty">增加數量</div>
+                  <div class="choice-sub">消耗 1 練習點</div>
+                </div>
+                <div id="pop-qty-stat" class="choice-stat font-mono">0 / 12 株</div>
+              </button>
+
+              <button id="pop-choice-qual" type="button" class="choice-card">
+                <div class="choice-top">
+                  <span class="choice-icon">✨</span>
+                  <span id="pop-qual-pts" class="pts-badge-qual font-mono">0 點</span>
+                </div>
+                <div>
+                  <div class="choice-title-qual">提升成熟度</div>
+                  <div class="choice-sub">消耗 1 精進點</div>
+                </div>
+                <div id="pop-qual-stat" class="choice-stat font-mono">Stage 0 / 5</div>
+              </button>
+            </div>
+
+            <div id="pop-ai-note" class="pop-ai-note"></div>
+            <div class="pop-footer">
+              <button id="pop-sim-ai" type="button" class="btn-ai-grant hidden">🧙‍♂️ 範例模擬發點數 (+2 / +1)</button>
+              <a href="./index.html" id="pop-go-arena" class="btn-wood-primary" style="flex:1; justify-content:center;">⚔️ 去白板寫題拿點數</a>
+              <button id="pop-jump-detail" type="button" class="btn-wood-subtle">詳情 ↓</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Navigation & Mode Bar Right Below the Pure Game Screen -->
+      <div class="below-farm-bar">
+        <div class="below-farm-left">
+          <a href="./index.html" class="btn-wood-primary">⚔️ 回到白板寫題 Arena</a>
+          <button id="btn-toggle-demo" type="button" class="btn-mode-toggle" title="切換檢視你的真實進度或 Lv.7 示意預覽">
+            📊 目前：真實進度（點此切換範例預覽）
+          </button>
+          <span id="sync-source-hint" style="color: var(--ink-muted);">點擊農莊任一農田、果樹、牧場或河畔草地查看與成長</span>
+        </div>
+        <div class="below-farm-right">
+          <span id="pending-summary-inline" class="pending-inline font-mono">待分配：0 點</span>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- 2. CHARACTER LEVEL, EXP & FARM ECOSYSTEM STATS                  -->
+      <!-- =============================================================== -->
+      <section class="wood-panel">
+        <div class="hero-row">
+          <div class="hero-identity">
+            <div class="crest-box">
+              <span style="font-size: 18px; line-height: 1;">🛡️</span>
+              <span id="dash-lv" class="font-mono" style="font-size: 12px; font-weight: 800; margin-top: 2px;">LV.1</span>
+            </div>
+            <div class="hero-meta">
+              <div class="hero-title-line">
+                <span id="dash-hero-name" class="hero-name font-rpg">Kristin</span>
+                <span id="dash-rank" class="rank-pill">Novice Coder · 初階白板見習生</span>
+                <span id="dash-streak" class="streak-pill">🔥 連續 0 天</span>
+              </div>
+              <div class="xp-bar-row">
+                <div class="xp-track">
+                  <div id="dash-xp-bar" class="xp-fill" style="width: 0%;"></div>
+                </div>
+                <span id="dash-xp-text" class="xp-text font-mono">0 / 100 EXP</span>
+              </div>
+              <div class="hero-sub-stats">
+                <span>總累計：<strong id="dash-total-xp" class="font-mono" style="color: var(--ink);">0 EXP</strong>（練習輸入保底 + AI 批改加碼）</span>
+                <span>累計白板輸入：<strong id="dash-keys" class="font-mono" style="color: var(--ink);">0</strong> 字</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="eco-grid">
+            <div class="parchment-well eco-tile">
+              <div id="stat-crops" class="eco-val font-mono" style="color: var(--leaf);">0 株</div>
+              <div class="eco-lbl">🌾 農田作物</div>
+            </div>
+            <div class="parchment-well eco-tile">
+              <div id="stat-orchard" class="eco-val font-mono" style="color: var(--ember);">0 顆</div>
+              <div class="eco-lbl">🍎 果樹結實</div>
+            </div>
+            <div class="parchment-well eco-tile">
+              <div id="stat-animals" class="eco-val font-mono" style="color: #8a4516;">0 隻</div>
+              <div class="eco-lbl">🐄 牧場動物</div>
+            </div>
+            <div class="parchment-well eco-tile">
+              <div id="stat-flowers" class="eco-val font-mono" style="color: #b83862;">0 叢</div>
+              <div class="eco-lbl">🌸 英文花草</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pending-section">
+          <div class="pending-header">
+            <span>📬 待分配點數清單（點卡片直接在上方農莊開啟零遮擋雙選彈窗）：</span>
+            <span style="font-weight: 400; color: var(--ink-muted);">🌱 練習點＝增加數量 ｜ ✨ 精進點＝提升成熟度</span>
+          </div>
+          <div id="pending-chips" class="pending-chips"></div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 3. PAST 24 HOURS HOURLY CURVE + 4-PHASE PACING                  -->
+      <!-- =============================================================== -->
+      <section class="wood-panel">
+        <div class="analytics-grid">
+          <div class="parchment-well card-inner">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title font-rpg"><span>📈</span><span>過去 24 小時每小時修煉統計</span></h2>
+                <p class="card-sub">自動彙整你在首頁白板每小時的輸入量、專注分鐘、英文註解與 ≥5s 停頓</p>
+              </div>
+              <div class="metric-pills">
+                <button type="button" class="metric-btn active" data-metric="keystrokes">⌨️ 輸入量</button>
+                <button type="button" class="metric-btn" data-metric="focusMin">⏱️ 專注分鐘</button>
+                <button type="button" class="metric-btn" data-metric="englishLines">🗣️ 英文註解</button>
+                <button type="button" class="metric-btn" data-metric="hesitations">🤔 卡關停頓</button>
+              </div>
+            </div>
+
+            <div class="kpi-mini-grid">
+              <div class="kpi-mini">
+                <span style="color: var(--ink-muted);">24h 累計：</span>
+                <strong id="m-total" class="font-mono">0 keys</strong>
+              </div>
+              <div class="kpi-mini">
+                <span style="color: var(--ink-muted);">高峰時段：</span>
+                <strong id="m-peak" class="font-mono" style="color: var(--ember);">—</strong>
+              </div>
+              <div class="kpi-mini">
+                <span style="color: var(--ink-muted);">手感觀察：</span>
+                <strong id="m-note" style="color: var(--leaf);">等待首場練習</strong>
+              </div>
+            </div>
+
+            <div class="chart-wrap">
+              <div id="chart-tip" class="chart-tip hidden"></div>
+              <svg id="chart-24h" viewBox="0 0 680 186" class="chart-svg"></svg>
+            </div>
+          </div>
+
+          <div class="parchment-well card-inner pacing-col">
+            <div>
+              <h2 class="card-title font-rpg"><span>⏳</span><span>四階段面試配速</span></h2>
+              <p class="card-sub" style="margin-bottom: 10px;">黃金比例參考：10% / 15% / 55% / 20%</p>
+              <div class="phase-stacked" id="phase-stacked-bar">
+                <div id="pbar-clarify" style="width: 25%; background: #e6a82e;"></div>
+                <div id="pbar-approach" style="width: 25%; background: #cc4a1f;"></div>
+                <div id="pbar-coding" style="width: 25%; background: #8a4925;"></div>
+                <div id="pbar-dryrun" style="width: 25%; background: #3f8a34;"></div>
+              </div>
+              <div class="phase-grid font-mono">
+                <div class="phase-cell" id="pcell-clarify">Clar 0%</div>
+                <div class="phase-cell" id="pcell-approach">Appr 0%</div>
+                <div class="phase-cell" id="pcell-coding">Code 0%</div>
+                <div class="phase-cell" id="pcell-dryrun">Dry 0%</div>
+              </div>
+            </div>
+
+            <div class="info-note-box">
+              <div style="font-weight: 700;">🌾 雙軌成長規則</div>
+              <div style="color: var(--ink-soft);">• <strong>角色總等級</strong>：在首頁寫題只要有輸入字數就持續累計經驗，AI 批改完再加碼獎勵！</div>
+              <div style="color: var(--ink-soft);">• <strong>農莊成長點數</strong>：每次找 AI 批改後會發放「🌱 練習點（加數量）」與「✨ 精進點（升成熟）」，由你親自點上方農莊決定怎麼培育！</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 4. C++ INTERVIEW SKILL TREE + SELECTED ZONE AI MENTOR LOG       -->
+      <!-- =============================================================== -->
+      <section id="sec-skill-detail" class="wood-panel">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title font-rpg"><span>🌳</span><span>C++ 面試技能樹與 AI 導師評語</span></h2>
+            <p class="card-sub">點擊任一節點查看 AI 導師歷次評語與考點，或直接點上方農莊物品成長</p>
+          </div>
+        </div>
+
+        <div class="skill-grid">
+          <div class="parchment-well tree-scroll">
+            <div class="tree-stage">
+              <div class="tree-tier-labels">
+                <div>Tier 1 · C++ 基礎內功（果樹園果實）</div>
+                <div>Tier 2 · 核心容器與雙指標（上排農田）</div>
+                <div>Tier 3 · 進階結構與演算法（中下排農田）</div>
+                <div>Tier 4 · 系統併發、乾跑與英文口述（秘田・牧場・河岸花叢）</div>
+              </div>
+              <svg id="tree-edges" viewBox="0 0 680 410" class="tree-edges"></svg>
+              <div id="tree-nodes" class="tree-nodes"></div>
+            </div>
+          </div>
+
+          <aside class="parchment-well detail-aside">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+              <div>
+                <div id="dt-cat" style="font-size: 12px; font-weight: 700; color: var(--ember);">農田 #1 · C++ 核心容器</div>
+                <h3 id="dt-title" class="font-rpg" style="margin: 2px 0 0; font-size: 16px;">🥕 std::vector 紅蘿蔔田</h3>
+              </div>
+              <span id="dt-grade" class="font-mono" style="padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: 800; background: #f5d896; color: #6b3b09; flex-shrink: 0;">評價 —</span>
+            </div>
+
+            <div class="detail-stat-pair">
+              <div class="detail-stat-box">
+                <div style="color: var(--ink-muted);">🌱 練習數量</div>
+                <div id="dt-qty" class="font-mono" style="font-weight: 700; font-size: 14px; margin-top: 2px;">0 / 12 株</div>
+              </div>
+              <div class="detail-stat-box">
+                <div style="color: var(--ink-muted);">✨ 成熟階段</div>
+                <div id="dt-qual" class="font-mono" style="font-weight: 700; font-size: 14px; margin-top: 2px;">Stage 0 / 5</div>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px;">涵蓋面試考點</div>
+              <div id="dt-topics" class="topic-chips"></div>
+            </div>
+
+            <div style="padding-top: 10px; border-top: 1px solid #dec59a;">
+              <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">🧙‍♂️ AI 導師歷次評語</div>
+              <div id="dt-comments" class="comments-wrap"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Real data sources (activity_data.js is optional when running without sync_daemon.py) -->
+  <script src="./hero_data.js"></script>
+  <script src="./activity_data.js" onerror="window.HERO_ACTIVITY = window.HERO_ACTIVITY || { hourly: {}, daily: {} };"></script>
+  <script src="./dashboard.js"></script>
+</body>
+</html>

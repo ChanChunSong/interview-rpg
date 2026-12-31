@@ -78,6 +78,7 @@ def update_activity_ledger(payload: dict) -> None:
         "totalDurationSec": float(payload.get("totalDurationSec", 0)),
         "phaseSplitsSec": payload.get("phaseSplitsSec") or {},
         "keystrokes": int(payload.get("metrics", {}).get("keystrokes", 0)),
+        "hesitations": len(payload.get("hesitations") or []),
         "englishLines": english_lines,
         "hourlyBuckets": raw_buckets,
     }
@@ -85,6 +86,7 @@ def update_activity_ledger(payload: dict) -> None:
     # Aggregate hourly ("YYYY-MM-DDTHH") and daily ("YYYY-MM-DD") totals
     hourly_totals: dict[str, dict] = {}
     daily_totals: dict[str, dict] = {}
+    total_keystrokes = 0
 
     for rec in ledger["sessions"].values():
         d_key = rec.get("date") or today_key
@@ -94,13 +96,17 @@ def update_activity_ledger(payload: dict) -> None:
                 "focusSec": 0.0,
                 "keystrokes": 0,
                 "englishLines": 0,
+                "hesitations": 0,
                 "sessionsCount": 0,
                 "phaseSplitsSec": {"clarify": 0.0, "approach": 0.0, "coding": 0.0, "dryrun": 0.0},
             },
         )
+        rec_keys = int(rec.get("keystrokes", 0))
+        total_keystrokes += rec_keys
         d_slot["focusSec"] = round(d_slot["focusSec"] + float(rec.get("totalDurationSec", 0)), 1)
-        d_slot["keystrokes"] += int(rec.get("keystrokes", 0))
+        d_slot["keystrokes"] += rec_keys
         d_slot["englishLines"] += int(rec.get("englishLines", 0))
+        d_slot["hesitations"] += int(rec.get("hesitations", 0))
         d_slot["sessionsCount"] += 1
         splits = rec.get("phaseSplitsSec") or {}
         for p_key in ("clarify", "approach", "coding", "dryrun"):
@@ -108,13 +114,19 @@ def update_activity_ledger(payload: dict) -> None:
                 d_slot["phaseSplitsSec"][p_key] + float(splits.get(p_key, 0.0)), 1
             )
 
-        for h_key, b_val in (rec.get("hourlyBuckets") or {}).items():
-            h_slot = hourly_totals.setdefault(h_key, {"focusSec": 0.0, "keystrokes": 0})
+        rec_buckets = rec.get("hourlyBuckets") or {}
+        for h_key, b_val in rec_buckets.items():
+            h_slot = hourly_totals.setdefault(
+                h_key, {"focusSec": 0.0, "keystrokes": 0, "englishLines": 0, "hesitations": 0}
+            )
             h_slot["focusSec"] = round(h_slot["focusSec"] + float(b_val.get("focusMs", 0.0)) / 1000.0, 1)
             h_slot["keystrokes"] += int(b_val.get("keystrokes", 0))
+            h_slot["englishLines"] += int(b_val.get("englishLines", 0))
+            h_slot["hesitations"] += int(b_val.get("hesitations", 0))
 
     summary = {
         "updatedAt": now_local.isoformat(timespec="seconds"),
+        "totalKeystrokes": total_keystrokes,
         "hourly": hourly_totals,
         "daily": daily_totals,
     }
@@ -125,6 +137,22 @@ def update_activity_ledger(payload: dict) -> None:
         + json.dumps(summary, indent=2, ensure_ascii=False)
         + ";\n",
     )
+
+
+FARM_STATE_PATH = SESSIONS_DIR / "farm_state.json"
+
+
+def load_activity_summary() -> dict:
+    if ACTIVITY_JS_PATH.exists():
+        try:
+            raw = ACTIVITY_JS_PATH.read_text(encoding="utf-8")
+            idx = raw.find("{")
+            end = raw.rfind("}")
+            if idx >= 0 and end > idx:
+                return json.loads(raw[idx : end + 1])
+        except Exception:
+            pass
+    return {"updatedAt": None, "totalKeystrokes": 0, "hourly": {}, "daily": {}}
 
 
 class SyncHandler(BaseHTTPRequestHandler):
@@ -161,9 +189,36 @@ class SyncHandler(BaseHTTPRequestHandler):
                 },
             )
             return
+        if self.path.startswith("/activity"):
+            self._send_json(200, {"ok": True, "activity": load_activity_summary()})
+            return
+        if self.path.startswith("/farm-state"):
+            farm_data = {}
+            if FARM_STATE_PATH.exists():
+                try:
+                    farm_data = json.loads(FARM_STATE_PATH.read_text(encoding="utf-8"))
+                except Exception:
+                    farm_data = {}
+            self._send_json(200, {"ok": True, "farm": farm_data})
+            return
         self._send_json(404, {"ok": False, "error": "not_found"})
 
     def do_POST(self) -> None:
+        if self.path.startswith("/farm-state"):
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            if length <= 0 or length > 1024 * 1024:
+                self._send_json(400, {"ok": False, "error": "invalid_payload_size"})
+                return
+            body = self.rfile.read(length).decode("utf-8", errors="replace")
+            try:
+                farm_payload = json.loads(body)
+            except json.JSONDecodeError:
+                self._send_json(400, {"ok": False, "error": "invalid_json"})
+                return
+            atomic_write_text(FARM_STATE_PATH, json.dumps(farm_payload, indent=2, ensure_ascii=False))
+            self._send_json(200, {"ok": True})
+            return
+
         if not self.path.startswith("/sync"):
             self._send_json(404, {"ok": False, "error": "not_found"})
             return

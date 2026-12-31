@@ -44,6 +44,11 @@ Update `./hero_data.js` (`window.HERO_STATE`):
 - **Pattern Skill (`skills[]`) & Bounties (`bounties[]`)**:
   - Add pattern XP (`100 XP` per skill level, up to Lv. 5).
   - Update `cleanHits` on relevant bounties (`3/3` -> `status: "slain"`, award `rewardXp` + badge) or add a newly discovered recurring bug as a new bounty monster!
+- **Living Farm Dual-Point Grants (`farm.zones[zoneId]`)**:
+  - **Never auto-increment `qty` or `quality`** directly unless the user asks; instead deposit pending points so the user gets to click the farm zone in `dashboard.html` and choose how to grow it!
+  - **`seedPts` (Practice Points — add quantity):** Always grant `+1` to `+2` to the practiced skill zone (and `+1` to `flowers` if inline English comments were written, `+1` to `pasture` if Dry Run was performed).
+  - **`maturePts` (Quality Points — upgrade maturity):** Grant `+1` to `+2` based on solution quality (clean C++ idioms, bug-free pass, solid Big-O, self-caught Dry Run bug).
+  - **`comments.unshift({ d: "MM/DD", t: "..." })` & `grade`:** Append concise Chinese/English mentor commentary directly on the relevant zone(s).
 - **Quest Log (`questLog.unshift(...)`)**:
   - Prepend a summary record (`id`, `date`, `title`, `grade` (`S`/`A`/`B`/`C`), `durationSec`, `xpEarned`, `statDeltas`, `highlights`, `englishTip`).
   - Reminder: **Strictly zero raw LaTeX** in `hero_data.js` strings (use plain `O(N)` or semantic HTML `<span class="math"><i>O</i>(<i>N</i>)</span>`).

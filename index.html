@@ -41,7 +41,7 @@
     </div>
 
     <div class="sync-cluster" style="display:flex;align-items:center;gap:0.55rem;">
-      <a href="#" class="btn btn-subtle" id="link-dashboard-placeholder" onclick="return false;" title="Dashboard (coming soon)" style="text-decoration:none;">🎮 Dashboard</a>
+      <a href="./dashboard.html" class="btn btn-subtle" id="link-dashboard" title="開啟 C++ 修煉農莊 RPG Dashboard" style="text-decoration:none;">🌾 Farm Dashboard</a>
       <div class="sync-pill" id="bg-sync-pill" title="Zero-setup background telemetry sync to Antigravity">
         <span id="folder-status-dot" class="status-dot"></span>
         <span id="folder-status-label">Auto-Sync Ready</span>
@@ -136,11 +136,15 @@
                   <input type="checkbox" id="toggle-autoclose">
                   <span>Auto-pair <code>{}()</code></span>
                 </label>
-                <span class="shortcut-tip"><code>Cmd/Ctrl + /</code> toggle comment</span>
+                <span class="shortcut-tip"><code>Cmd/Ctrl + /</code> comment</span>
+                <button type="button" class="editor-mini-btn" id="btn-font-dec" title="縮小程式碼字體">A-</button>
+                <button type="button" class="editor-mini-btn" id="btn-font-inc" title="放大程式碼字體">A+</button>
+                <button type="button" class="editor-mini-btn" id="btn-toggle-compact" title="收合/展開上方題目列以騰出更多寫題空間">⬆ 收合上方</button>
+                <button type="button" class="editor-mini-btn" id="btn-toggle-sidebar" title="收合/展開右側面板讓寫題區滿版">◫ 收合右側</button>
               </div>
             </div>
 
-            <div class="code-shell">
+            <div class="code-shell" id="code-shell">
               <div class="line-gutter" id="line-gutter" aria-hidden="true">1</div>
               <textarea
                 id="code-editor"
@@ -405,6 +409,7 @@
 
       <form method="dialog" class="dialog-footer">
         <button type="submit" value="replay" class="btn btn-primary" id="btn-jump-replay" autofocus>📼 Watch Flight Replay</button>
+        <a href="./dashboard.html" class="btn btn-subtle" style="text-decoration:none;">🌾 Farm Dashboard</a>
         <button type="submit" value="done" class="btn btn-ghost">Keep Editing</button>
       </form>
     </div>

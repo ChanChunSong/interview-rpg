@@ -393,7 +393,7 @@
     if (!session.hourlyBuckets) session.hourlyBuckets = {};
     const k = currentLocalHourKey();
     if (!session.hourlyBuckets[k]) {
-      session.hourlyBuckets[k] = { focusMs: 0, keystrokes: 0 };
+      session.hourlyBuckets[k] = { focusMs: 0, keystrokes: 0, hesitations: 0, englishLines: 0 };
     }
     return session.hourlyBuckets[k];
   }
@@ -461,6 +461,8 @@
       };
       session.hesitations.push(item);
       session.stats.hesitations = session.hesitations.length;
+      const hb = ensureHourBucket();
+      hb.hesitations = (hb.hesitations || 0) + 1;
       logFlightEvent(
         "hesitation",
         `Paused ${item.durationSec}s on Ln ${lineNum}${lineText ? `: ${lineText.slice(0, 52)}` : ""}`
@@ -1021,9 +1023,44 @@
     el.folderLabel.textContent = label;
   }
 
+  const LOCAL_ACTIVITY_KEY = "whiteboard_hero_activity_ledger_v1";
+
+  function syncLocalActivityLedger() {
+    if (!hasMeaningfulProgress()) return;
+    try {
+      const raw = localStorage.getItem(LOCAL_ACTIVITY_KEY);
+      const ledger = raw ? JSON.parse(raw) : { sessions: {} };
+      if (!ledger || typeof ledger.sessions !== "object") ledger.sessions = {};
+      const commentsCount = extractEnglishComments(session.code).length;
+      const hb = ensureHourBucket();
+      hb.englishLines = Math.max(hb.englishLines || 0, commentsCount);
+      const sid = session.sessionId || `sess_${slugify(session.title)}`;
+      ledger.sessions[sid] = {
+        title: session.title,
+        date: localDateStamp(),
+        updatedAt: new Date().toISOString(),
+        totalDurationSec: Number((session.elapsedMs / 1000).toFixed(1)),
+        phaseSplitsSec: {
+          clarify: Number(((session.phaseMs.clarify || 0) / 1000).toFixed(1)),
+          approach: Number(((session.phaseMs.approach || 0) / 1000).toFixed(1)),
+          coding: Number(((session.phaseMs.coding || 0) / 1000).toFixed(1)),
+          dryrun: Number(((session.phaseMs.dryrun || 0) / 1000).toFixed(1))
+        },
+        keystrokes: Number(session.stats.keystrokes || 0),
+        hesitations: Number(session.stats.hesitations || 0),
+        englishLines: commentsCount,
+        hourlyBuckets: session.hourlyBuckets || {}
+      };
+      localStorage.setItem(LOCAL_ACTIVITY_KEY, JSON.stringify(ledger));
+    } catch (_) {
+      // Ignore storage quota errors
+    }
+  }
+
   function saveDraftToLocal() {
     try {
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(session));
+      syncLocalActivityLedger();
       el.autosaveStatus.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
     } catch (_) {
       el.autosaveStatus.textContent = "Local storage full";
@@ -1325,6 +1362,28 @@
     document.getElementById("hud-xp-fill").style.width = `${pct.toFixed(1)}%`;
     document.getElementById("hud-xp-bar").setAttribute("aria-valuenow", String(Math.round(pct)));
     document.getElementById("hud-xp-text").textContent = `${h.xp} / ${h.nextLevelXp} EXP`;
+
+    const dashLink = document.getElementById("link-dashboard");
+    if (dashLink) {
+      let pendingPts = 0;
+      const farmZones = (heroState.farm && heroState.farm.zones) || {};
+      try {
+        const savedRaw = localStorage.getItem("whiteboard_hero_farm_state_v1");
+        const saved = savedRaw ? JSON.parse(savedRaw) : null;
+        const sameStamp = saved && saved.heroUpdatedAt === (heroState.updatedAt || "");
+        for (const [zid, hz] of Object.entries(farmZones)) {
+          const sz = sameStamp && saved.zones && saved.zones[zid];
+          const sp = sz ? Number(sz.seedPts || 0) : Number(hz.seedPts || 0);
+          const mp = sz ? Number(sz.maturePts || 0) : Number(hz.maturePts || 0);
+          pendingPts += Math.max(0, sp) + Math.max(0, mp);
+        }
+      } catch (_) {
+        for (const hz of Object.values(farmZones)) {
+          pendingPts += Number(hz.seedPts || 0) + Number(hz.maturePts || 0);
+        }
+      }
+      dashLink.textContent = pendingPts > 0 ? `🌾 Farm Dashboard (+${pendingPts})` : "🌾 Farm Dashboard";
+    }
 
     // Guild Banner
     const emblemIcons = ["🗡️", "⚔️", "🛡️", "🏹", "🔮", "👑"];
@@ -1673,6 +1732,77 @@
     e.target.value = "";
   });
 
+  // --- Arena Workspace Layout Controls (Auto-fill, Sidebar Collapse, Compact Top, Font Size) ---
+  function initWorkspaceControls() {
+    const LAYOUT_PREFS_KEY = "whiteboard_hero_layout_prefs_v1";
+    const arenaLayout = document.querySelector(".arena-layout");
+    const arenaGrid = document.querySelector(".arena-grid");
+    const codeShell = document.getElementById("code-shell");
+    const btnFontDec = document.getElementById("btn-font-dec");
+    const btnFontInc = document.getElementById("btn-font-inc");
+    const btnCompact = document.getElementById("btn-toggle-compact");
+    const btnSidebar = document.getElementById("btn-toggle-sidebar");
+    if (!arenaLayout || !arenaGrid || !codeShell) return;
+
+    let prefs = { fontPx: 15, compactTop: false, hideSidebar: false };
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAYOUT_PREFS_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        prefs = {
+          fontPx: Math.min(22, Math.max(13, Number(saved.fontPx) || 15)),
+          compactTop: Boolean(saved.compactTop),
+          hideSidebar: Boolean(saved.hideSidebar)
+        };
+      }
+    } catch (_) {
+      // Ignore storage read errors
+    }
+
+    function applyPrefs() {
+      codeShell.style.setProperty("--editor-font-size", `${prefs.fontPx}px`);
+      arenaLayout.classList.toggle("top-compact", prefs.compactTop);
+      arenaGrid.classList.toggle("sidebar-collapsed", prefs.hideSidebar);
+      if (btnCompact) {
+        btnCompact.textContent = prefs.compactTop ? "⬇ 展開上方" : "⬆ 收合上方";
+      }
+      if (btnSidebar) {
+        btnSidebar.textContent = prefs.hideSidebar ? "◫ 展開右側" : "◫ 收合右側";
+      }
+      try {
+        localStorage.setItem(LAYOUT_PREFS_KEY, JSON.stringify(prefs));
+      } catch (_) {
+        // Ignore storage write errors
+      }
+    }
+
+    if (btnFontDec) {
+      btnFontDec.addEventListener("click", () => {
+        prefs.fontPx = Math.max(13, prefs.fontPx - 1);
+        applyPrefs();
+      });
+    }
+    if (btnFontInc) {
+      btnFontInc.addEventListener("click", () => {
+        prefs.fontPx = Math.min(22, prefs.fontPx + 1);
+        applyPrefs();
+      });
+    }
+    if (btnCompact) {
+      btnCompact.addEventListener("click", () => {
+        prefs.compactTop = !prefs.compactTop;
+        applyPrefs();
+      });
+    }
+    if (btnSidebar) {
+      btnSidebar.addEventListener("click", () => {
+        prefs.hideSidebar = !prefs.hideSidebar;
+        applyPrefs();
+      });
+    }
+
+    applyPrefs();
+  }
+
   // --- Boot ---
   async function init() {
     populatePresets();
@@ -1681,6 +1811,7 @@
       session = createFreshSession(presets[0]);
     }
     applySessionToArenaUI();
+    initWorkspaceControls();
     renderHeroGuild();
     autoFormatLatexInDOM(document.body);
 
