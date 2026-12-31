@@ -584,23 +584,176 @@ kbd,
   white-space: nowrap;
 }
 
-/* ARENA MAIN SPLIT — Editor absorbs all extra width & height; sidebar stays pinned at comfortable width */
+/* ARENA MAIN SPLIT — 3-Column IDE: [Problem] | [C++ Coding Editor] | [Telemetry] */
 .arena-grid {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(310px, 23vw, 390px);
+  grid-template-columns: clamp(280px, 23vw, 400px) minmax(0, 1fr) clamp(290px, 21vw, 370px);
   gap: 0.75rem;
   align-items: stretch;
   transition: grid-template-columns 0.2s ease;
 }
 
+.arena-grid.problem-collapsed {
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 23vw, 390px);
+}
+
+.arena-grid.problem-collapsed .problem-panel {
+  display: none;
+}
+
 .arena-grid.sidebar-collapsed {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: clamp(300px, 26vw, 430px) minmax(0, 1fr);
 }
 
 .arena-grid.sidebar-collapsed .telemetry-sidebar {
   display: none;
+}
+
+.arena-grid.problem-collapsed.sidebar-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* FAR-LEFT PROBLEM STATEMENT PANEL */
+.problem-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding: 0.85rem 0.95rem;
+}
+
+.problem-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.problem-panel-badges,
+.problem-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.problem-diff-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f5d08a;
+}
+
+.problem-diff-badge.easy {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.problem-diff-badge.boss {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.problem-panel-title {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: var(--text);
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--border);
+  flex: none;
+}
+
+.problem-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text);
+  flex: 1;
+  min-height: 0;
+}
+
+.problem-statement-text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.problem-section-label {
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0 0 0.35rem;
+}
+
+.problem-example-card {
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.79rem;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.problem-example-card code {
+  font-size: 0.77rem;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.problem-constraints-list {
+  margin: 0;
+  padding-inline-start: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.79rem;
+  color: var(--muted);
+}
+
+.problem-edit-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+  min-height: 220px;
+}
+
+.problem-edit-textarea {
+  flex: 1;
+  min-height: 200px;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.problem-edit-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .editor-card {

@@ -1581,6 +1581,63 @@
     saveDraftToLocal();
   }
 
+  function renderProblemPanel() {
+    const titleEl = document.getElementById("problem-panel-title");
+    const bodyEl = document.getElementById("problem-panel-body");
+    const diffEl = document.getElementById("problem-diff-badge");
+    const targetEl = document.getElementById("problem-target-badge");
+    if (!titleEl || !bodyEl) return;
+
+    const preset = presets.find((p) => p.id === session.presetId) || null;
+    titleEl.textContent = session.title || (preset && preset.title) || "Interview Problem";
+
+    const diff = (preset && preset.difficulty) || (session.mode === "boss" ? "Boss" : "Standard");
+    if (diffEl) {
+      diffEl.textContent = diff;
+      diffEl.className = "problem-diff-badge";
+      if (diff.toLowerCase() === "easy") diffEl.classList.add("easy");
+      if (diff.toLowerCase() === "boss") diffEl.classList.add("boss");
+    }
+    if (targetEl) {
+      targetEl.textContent = `${session.targetMinutes || 25}m`;
+    }
+
+    if (typeof session.customStatement === "string" && session.customStatement.trim()) {
+      bodyEl.innerHTML = `<p class="problem-statement-text">${escapeHtml(session.customStatement)}</p>`;
+      return;
+    }
+
+    const stmt = (preset && preset.statement) || "Click '✏️ 編輯題目' to paste your problem description here.";
+    const examples = (preset && Array.isArray(preset.examples)) ? preset.examples : [];
+    const constraints = (preset && Array.isArray(preset.constraints)) ? preset.constraints : [];
+
+    let html = `<p class="problem-statement-text">${escapeHtml(stmt)}</p>`;
+
+    if (examples.length > 0) {
+      html += `<div><h3 class="problem-section-label">Examples</h3><div style="display:flex;flex-direction:column;gap:0.5rem;">`;
+      examples.forEach((ex, idx) => {
+        html += `
+          <div class="problem-example-card">
+            <div><strong>Example ${idx + 1}:</strong></div>
+            <div><strong>Input:</strong> <code>${escapeHtml(ex.input)}</code></div>
+            <div><strong>Output:</strong> <code>${escapeHtml(ex.output)}</code></div>
+            ${ex.note ? `<div style="color:var(--muted);"><strong>Explanation:</strong> ${escapeHtml(ex.note)}</div>` : ""}
+          </div>`;
+      });
+      html += `</div></div>`;
+    }
+
+    if (constraints.length > 0) {
+      html += `<div><h3 class="problem-section-label">Constraints</h3><ul class="problem-constraints-list">`;
+      constraints.forEach((c) => {
+        html += `<li><code>${escapeHtml(c)}</code></li>`;
+      });
+      html += `</ul></div>`;
+    }
+
+    bodyEl.innerHTML = html;
+  }
+
   function applySessionToArenaUI() {
     el.presetSelect.value = session.presetId || "custom";
     el.titleInput.value = session.title || "";
@@ -1588,6 +1645,7 @@
     syncTimerUI();
     syncPhaseUI();
     updateGutterAndFooter();
+    renderProblemPanel();
     renderCommentStream();
     renderEventFeed();
   }
@@ -1604,6 +1662,7 @@
 
   el.titleInput.addEventListener("input", () => {
     session.title = el.titleInput.value.trim() || "Custom Interview Problem";
+    renderProblemPanel();
     saveDraftToLocal();
   });
 
@@ -1732,7 +1791,7 @@
     e.target.value = "";
   });
 
-  // --- Arena Workspace Layout Controls (Auto-fill, Sidebar Collapse, Compact Top, Font Size) ---
+  // --- Arena Workspace Layout Controls (Problem Panel Toggle, Sidebar Collapse, Compact Top, Font Size) ---
   function initWorkspaceControls() {
     const LAYOUT_PREFS_KEY = "whiteboard_hero_layout_prefs_v1";
     const arenaLayout = document.querySelector(".arena-layout");
@@ -1740,18 +1799,29 @@
     const codeShell = document.getElementById("code-shell");
     const btnFontDec = document.getElementById("btn-font-dec");
     const btnFontInc = document.getElementById("btn-font-inc");
+    const btnProblem = document.getElementById("btn-toggle-problem");
+    const btnCloseProblem = document.getElementById("btn-close-problem");
     const btnCompact = document.getElementById("btn-toggle-compact");
     const btnSidebar = document.getElementById("btn-toggle-sidebar");
+
+    const btnEditProblem = document.getElementById("btn-edit-problem");
+    const problemBody = document.getElementById("problem-panel-body");
+    const problemEditWrap = document.getElementById("problem-edit-wrap");
+    const problemTextarea = document.getElementById("problem-custom-textarea");
+    const btnSaveProblem = document.getElementById("btn-save-problem-text");
+    const btnResetProblem = document.getElementById("btn-reset-problem-text");
+
     if (!arenaLayout || !arenaGrid || !codeShell) return;
 
-    let prefs = { fontPx: 15, compactTop: false, hideSidebar: false };
+    let prefs = { fontPx: 15, compactTop: false, hideSidebar: false, hideProblem: false };
     try {
       const saved = JSON.parse(localStorage.getItem(LAYOUT_PREFS_KEY) || "null");
       if (saved && typeof saved === "object") {
         prefs = {
           fontPx: Math.min(22, Math.max(13, Number(saved.fontPx) || 15)),
           compactTop: Boolean(saved.compactTop),
-          hideSidebar: Boolean(saved.hideSidebar)
+          hideSidebar: Boolean(saved.hideSidebar),
+          hideProblem: Boolean(saved.hideProblem)
         };
       }
     } catch (_) {
@@ -1762,6 +1832,10 @@
       codeShell.style.setProperty("--editor-font-size", `${prefs.fontPx}px`);
       arenaLayout.classList.toggle("top-compact", prefs.compactTop);
       arenaGrid.classList.toggle("sidebar-collapsed", prefs.hideSidebar);
+      arenaGrid.classList.toggle("problem-collapsed", prefs.hideProblem);
+      if (btnProblem) {
+        btnProblem.textContent = prefs.hideProblem ? "📖 顯示題目" : "📖 隱藏題目";
+      }
       if (btnCompact) {
         btnCompact.textContent = prefs.compactTop ? "⬇ 展開上方" : "⬆ 收合上方";
       }
@@ -1772,6 +1846,17 @@
         localStorage.setItem(LAYOUT_PREFS_KEY, JSON.stringify(prefs));
       } catch (_) {
         // Ignore storage write errors
+      }
+    }
+
+    function setEditMode(editing) {
+      if (!problemBody || !problemEditWrap || !problemTextarea) return;
+      problemBody.hidden = editing;
+      problemEditWrap.hidden = !editing;
+      if (editing) {
+        const preset = presets.find((p) => p.id === session.presetId);
+        problemTextarea.value = session.customStatement || (preset && preset.statement) || "";
+        problemTextarea.focus();
       }
     }
 
@@ -1787,6 +1872,18 @@
         applyPrefs();
       });
     }
+    if (btnProblem) {
+      btnProblem.addEventListener("click", () => {
+        prefs.hideProblem = !prefs.hideProblem;
+        applyPrefs();
+      });
+    }
+    if (btnCloseProblem) {
+      btnCloseProblem.addEventListener("click", () => {
+        prefs.hideProblem = true;
+        applyPrefs();
+      });
+    }
     if (btnCompact) {
       btnCompact.addEventListener("click", () => {
         prefs.compactTop = !prefs.compactTop;
@@ -1797,6 +1894,27 @@
       btnSidebar.addEventListener("click", () => {
         prefs.hideSidebar = !prefs.hideSidebar;
         applyPrefs();
+      });
+    }
+    if (btnEditProblem) {
+      btnEditProblem.addEventListener("click", () => {
+        setEditMode(problemEditWrap && problemEditWrap.hidden);
+      });
+    }
+    if (btnSaveProblem) {
+      btnSaveProblem.addEventListener("click", () => {
+        session.customStatement = problemTextarea.value.trim();
+        setEditMode(false);
+        renderProblemPanel();
+        saveDraftToLocal();
+      });
+    }
+    if (btnResetProblem) {
+      btnResetProblem.addEventListener("click", () => {
+        delete session.customStatement;
+        setEditMode(false);
+        renderProblemPanel();
+        saveDraftToLocal();
       });
     }
 

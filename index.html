@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>Whiteboard Hero — Live C++ Interview Arena &amp; RPG Guild</title>
-  <link rel="stylesheet" href="./styles.css?v=20261231">
+  <link rel="stylesheet" href="./styles.css?v=20261231b">
 </head>
 <body>
   <header class="topbar">
@@ -122,9 +122,32 @@
           </div>
         </section>
 
-        <!-- Main Coding & Live Telemetry Split -->
+        <!-- Main Problem + Coding + Live Telemetry 3-Column Split -->
         <div class="arena-grid">
-          <!-- Left: Zero-Autocomplete Whiteboard Editor -->
+          <!-- Far Left: Problem Statement Panel (toggleable) -->
+          <aside class="card problem-panel" id="problem-panel" aria-label="Problem Statement">
+            <div class="problem-panel-head">
+              <div class="problem-panel-badges">
+                <span class="problem-diff-badge" id="problem-diff-badge">Medium</span>
+                <span class="pill-count" id="problem-target-badge">25m</span>
+              </div>
+              <div class="problem-panel-actions">
+                <button type="button" class="editor-mini-btn" id="btn-edit-problem" title="貼上或編輯自訂題目內容">✏️ 編輯題目</button>
+                <button type="button" class="editor-mini-btn" id="btn-close-problem" title="隱藏左側題目欄">&times;</button>
+              </div>
+            </div>
+            <h2 class="problem-panel-title" id="problem-panel-title">Day 8 - LC 424. Longest Repeating Character Replacement</h2>
+            <div class="problem-panel-body" id="problem-panel-body"></div>
+            <div class="problem-edit-wrap" id="problem-edit-wrap" hidden>
+              <textarea id="problem-custom-textarea" class="problem-edit-textarea" placeholder="Paste any LeetCode or interview problem statement, examples, and constraints here..."></textarea>
+              <div class="problem-edit-footer">
+                <button type="button" class="editor-mini-btn" id="btn-reset-problem-text">↺ 還原預設題目</button>
+                <button type="button" class="btn btn-primary" id="btn-save-problem-text" style="padding:0.28rem 0.7rem;font-size:0.78rem;">完成編輯</button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Center: Zero-Autocomplete Whiteboard Editor -->
           <section class="editor-card card" aria-label="C++ Whiteboard Editor">
             <div class="editor-header">
               <div class="editor-title">
@@ -139,6 +162,7 @@
                 <span class="shortcut-tip"><code>Cmd/Ctrl + /</code> comment</span>
                 <button type="button" class="editor-mini-btn" id="btn-font-dec" title="縮小程式碼字體">A-</button>
                 <button type="button" class="editor-mini-btn" id="btn-font-inc" title="放大程式碼字體">A+</button>
+                <button type="button" class="editor-mini-btn" id="btn-toggle-problem" title="隱藏/顯示最左側題目面板">📖 隱藏題目</button>
                 <button type="button" class="editor-mini-btn" id="btn-toggle-compact" title="收合/展開上方題目列以騰出更多寫題空間">⬆ 收合上方</button>
                 <button type="button" class="editor-mini-btn" id="btn-toggle-sidebar" title="收合/展開右側面板讓寫題區滿版">◫ 收合右側</button>
               </div>
@@ -432,7 +456,7 @@
     </div>
   </dialog>
 
-  <script src="./hero_data.js?v=20261231"></script>
-  <script src="./app.js?v=20261231"></script>
+  <script src="./hero_data.js?v=20261231b"></script>
+  <script src="./app.js?v=20261231b"></script>
 </body>
 </html>
