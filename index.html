@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Whiteboard Hero — Live C++ Interview Arena &amp; RPG Guild</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-cluster">
+      <div class="crest-badge" id="hud-crest" aria-hidden="true">Lv.1</div>
+      <div class="brand-meta">
+        <div class="brand-title-row">
+          <span class="brand-name">Whiteboard Hero</span>
+          <span class="hero-rank-pill" id="hud-title">Novice Coder · 初階白板見習生</span>
+        </div>
+        <div class="xp-hud-row">
+          <div class="xp-track" role="progressbar" aria-label="Hero Experience" id="hud-xp-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="xp-fill" id="hud-xp-fill" style="width: 0%"></div>
+          </div>
+          <span class="xp-label" id="hud-xp-text">0 / 100 EXP</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Interview RPG Workspaces">
+      <button type="button" role="tab" id="tab-arena" aria-selected="true" focusgroupstart>
+        <span aria-hidden="true">⚔️</span>
+        <span>Live Arena</span>
+      </button>
+      <button type="button" role="tab" id="tab-replay" aria-selected="false" tabindex="-1">
+        <span aria-hidden="true">📼</span>
+        <span>Flight Replay</span>
+      </button>
+      <button type="button" role="tab" id="tab-guild" aria-selected="false" tabindex="-1">
+        <span aria-hidden="true">🛡️</span>
+        <span>Hero Guild</span>
+      </button>
+    </div>
+
+    <div class="sync-cluster" style="display:flex;align-items:center;gap:0.55rem;">
+      <a href="#" class="btn btn-subtle" id="link-dashboard-placeholder" onclick="return false;" title="Dashboard (coming soon)" style="text-decoration:none;">🎮 Dashboard</a>
+      <div class="sync-pill" id="bg-sync-pill" title="Zero-setup background telemetry sync to Antigravity">
+        <span id="folder-status-dot" class="status-dot"></span>
+        <span id="folder-status-label">Auto-Sync Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="panels-stage">
+    <!-- TAB 1: LIVE INTERVIEW ARENA -->
+    <div role="tabpanel" id="panel-arena" aria-labelledby="tab-arena">
+      <div class="panel-inner arena-layout">
+        <!-- Quest Control Bar -->
+        <section class="quest-toolbar card" aria-label="Quest Controls">
+          <div class="quest-picker-group">
+            <label class="field-label" for="quest-preset">Quest Preset</label>
+            <select id="quest-preset" class="input-control"></select>
+          </div>
+
+          <div class="quest-title-group">
+            <label class="field-label" for="quest-title">Problem Title</label>
+            <input type="text" id="quest-title" class="input-control" placeholder="e.g. Day 8 - LC 424. Longest Repeating Character Replacement">
+          </div>
+
+          <div class="timer-cluster">
+            <div class="clock-box" id="clock-box">
+              <span class="clock-caption" id="mode-badge">STANDARD · 25m</span>
+              <span class="clock-digits" id="total-clock">00:00</span>
+            </div>
+            <div class="timer-actions">
+              <button type="button" class="btn btn-primary" id="btn-start-pause">▶ Start</button>
+              <button type="button" class="btn btn-success" id="btn-finish">🏆 Finish Quest</button>
+              <button type="button" class="btn btn-ghost" id="btn-reset" title="Start a fresh blank session">↺ Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 Interview Phases Stepper -->
+        <section class="phase-bar card" aria-label="Interview Phases">
+          <div class="phase-steps" id="phase-buttons">
+            <button type="button" class="phase-pill active" data-phase="clarify">
+              <span class="phase-index">1</span>
+              <span class="phase-info">
+                <span class="phase-name">Clarify &amp; Edge Cases</span>
+                <span class="phase-time" id="ptime-clarify">00:00</span>
+              </span>
+              <kbd class="hotkey-hint">Ctrl+1</kbd>
+            </button>
+            <button type="button" class="phase-pill" data-phase="approach">
+              <span class="phase-index">2</span>
+              <span class="phase-info">
+                <span class="phase-name">Approach &amp; Big-O</span>
+                <span class="phase-time" id="ptime-approach">00:00</span>
+              </span>
+              <kbd class="hotkey-hint">Ctrl+2</kbd>
+            </button>
+            <button type="button" class="phase-pill" data-phase="coding">
+              <span class="phase-index">3</span>
+              <span class="phase-info">
+                <span class="phase-name">C++ Coding</span>
+                <span class="phase-time" id="ptime-coding">00:00</span>
+              </span>
+              <kbd class="hotkey-hint">Ctrl+3</kbd>
+            </button>
+            <button type="button" class="phase-pill" data-phase="dryrun">
+              <span class="phase-index">4</span>
+              <span class="phase-info">
+                <span class="phase-name">Dry Run &amp; Review</span>
+                <span class="phase-time" id="ptime-dryrun">00:00</span>
+              </span>
+              <kbd class="hotkey-hint">Ctrl+4</kbd>
+            </button>
+          </div>
+          <div class="phase-footer-row">
+            <p class="phase-guidance" id="phase-guidance-text">
+              Phase 1 — Ask &amp; write down input constraints, empty/single-element cases, character set, and integer bounds in English <code>//</code> comments.
+            </p>
+            <span class="phase-cycle-hint">Cycle: <kbd class="hotkey-hint">Ctrl+[</kbd> / <kbd class="hotkey-hint">Ctrl+]</kbd></span>
+          </div>
+        </section>
+
+        <!-- Main Coding & Live Telemetry Split -->
+        <div class="arena-grid">
+          <!-- Left: Zero-Autocomplete Whiteboard Editor -->
+          <section class="editor-card card" aria-label="C++ Whiteboard Editor">
+            <div class="editor-header">
+              <div class="editor-title">
+                <span class="lang-tag">C++20 Whiteboard</span>
+                <span class="rec-indicator" id="rec-indicator">● Standby (auto-starts on type)</span>
+              </div>
+              <div class="editor-toggles">
+                <label class="toggle-label" title="Auto-close brackets and quotes">
+                  <input type="checkbox" id="toggle-autoclose">
+                  <span>Auto-pair <code>{}()</code></span>
+                </label>
+                <span class="shortcut-tip"><code>Cmd/Ctrl + /</code> toggle comment</span>
+              </div>
+            </div>
+
+            <div class="code-shell">
+              <div class="line-gutter" id="line-gutter" aria-hidden="true">1</div>
+              <textarea
+                id="code-editor"
+                class="code-textarea"
+                spellcheck="false"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                aria-label="C++ Code and English Thought-Process Editor"
+              ></textarea>
+            </div>
+
+            <div class="editor-footer">
+              <span id="cursor-pos">Ln 1, Col 1</span>
+              <span>Keystrokes: <strong id="stat-keys">0</strong></span>
+              <span>Backspaces: <strong id="stat-backspaces">0</strong></span>
+              <span>Pauses (&ge;5s): <strong id="stat-pauses">0</strong></span>
+              <span>Rewrites: <strong id="stat-rewrites">0</strong></span>
+              <span class="autosave-tag" id="autosave-status">Draft ready</span>
+            </div>
+          </section>
+
+          <!-- Right: Live English Narration & Flight Feed -->
+          <aside class="telemetry-sidebar">
+            <section class="card sidebar-block">
+              <div class="block-header">
+                <h2>🗣️ English Thought Stream</h2>
+                <span class="pill-count" id="comment-count">0 lines</span>
+              </div>
+              <p class="muted-note">Write inline <code>//</code> comments as if thinking aloud to your interviewer.</p>
+
+              <details class="phrases-drawer">
+                <summary>💡 Native Interview Phrase Starters</summary>
+                <ul class="phrase-list">
+                  <li><code>// Clarifying: Can the input be empty, or contain duplicates / spaces?</code></li>
+                  <li><code>// Brute force would be O(N^2), so let's optimize with a sliding window.</code></li>
+                  <li><code>// Invariant: The window [left..right] always maintains...</code></li>
+                  <li><code>// Complexity: O(N) time and O(1) auxiliary space.</code></li>
+                  <li><code>// Dry run on s = "AABABBA", k = 1:</code></li>
+                </ul>
+              </details>
+
+              <div class="stream-list" id="live-comment-stream">
+                <div class="empty-hint">Your English <code>//</code> narration will appear here with timestamps as you type.</div>
+              </div>
+            </section>
+
+            <section class="card sidebar-block">
+              <div class="block-header">
+                <h2>📡 Live Flight Black-Box</h2>
+                <span class="pill-count" id="event-count">0 events</span>
+              </div>
+              <div class="stream-list compact-feed" id="live-event-feed">
+                <div class="empty-hint">Phase switches, &ge;5s hesitations, and line rewrites are logged automatically.</div>
+              </div>
+            </section>
+
+            <section class="card sidebar-block">
+              <div class="block-header">
+                <h2>👾 Active Bounty Watch</h2>
+              </div>
+              <ul class="mini-bounty-list" id="arena-bounty-watch"></ul>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: FLIGHT REPLAY & TELEMETRY -->
+    <div role="tabpanel" id="panel-replay" aria-labelledby="tab-replay" hidden="until-found">
+      <div class="panel-inner replay-layout">
+        <section class="card replay-controls-card">
+          <div class="replay-top-row">
+            <div>
+              <h2 id="replay-quest-title">Current Session Flight Replay</h2>
+              <p class="muted-note" id="replay-meta-line">Scrub through every keystroke burst, phase transition, and hesitation hotspot.</p>
+            </div>
+            <div class="replay-file-actions">
+              <label class="btn btn-subtle file-btn-label">
+                📂 Load Session JSON
+                <input type="file" id="input-load-session" accept=".json,application/json" hidden>
+              </label>
+              <button type="button" class="btn btn-subtle" id="btn-use-live-session">⚡ Use Active Arena Session</button>
+            </div>
+          </div>
+
+          <div class="scrubber-bar">
+            <button type="button" class="btn btn-primary" id="btn-replay-play">▶ Play</button>
+            <select id="replay-speed" class="input-control speed-select" aria-label="Playback Speed">
+              <option value="1">1&times;</option>
+              <option value="2">2&times;</option>
+              <option value="4" selected>4&times;</option>
+              <option value="8">8&times;</option>
+            </select>
+            <span class="replay-clock" id="replay-clock">00:00 / 00:00</span>
+            <div class="scrubber-track-wrap">
+              <input type="range" id="replay-slider" min="0" max="0" value="0" aria-label="Session Timeline">
+              <div class="scrubber-markers" id="replay-markers" aria-hidden="true"></div>
+            </div>
+            <span class="phase-tag" id="replay-phase-badge">Clarify</span>
+          </div>
+        </section>
+
+        <div class="replay-grid">
+          <section class="card replay-code-card">
+            <div class="block-header">
+              <h3>📺 Whiteboard Playback</h3>
+              <span class="muted-note" id="replay-frame-info">Snapshot 0 / 0</span>
+            </div>
+            <pre class="replay-pre" id="replay-code-view">// Start coding in Live Arena to record keyframes.</pre>
+          </section>
+
+          <div class="replay-analytics-col">
+            <section class="card">
+              <div class="block-header">
+                <h3>⏱️ Phase Time Splits</h3>
+              </div>
+              <div class="split-stacked-bar" id="replay-split-bar"></div>
+              <div class="split-legend" id="replay-split-legend"></div>
+            </section>
+
+            <section class="card">
+              <div class="block-header">
+                <h3>🤔 Hesitation Hotspots (&ge;5s Pauses)</h3>
+                <span class="pill-count" id="replay-hesitation-count">0</span>
+              </div>
+              <div class="telemetry-table-wrap" id="replay-hesitations-list"></div>
+            </section>
+
+            <section class="card">
+              <div class="block-header">
+                <h3>🔧 Edit &amp; Rewrite Diffs</h3>
+                <span class="pill-count" id="replay-diff-count">0</span>
+              </div>
+              <div class="diff-list" id="replay-diffs-list"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: HERO GUILD & RPG DASHBOARD -->
+    <div role="tabpanel" id="panel-guild" aria-labelledby="tab-guild" hidden="until-found">
+      <div class="panel-inner guild-layout">
+        <!-- Hero Banner -->
+        <section class="card hero-banner">
+          <div class="hero-emblem-wrap">
+            <div class="hero-emblem" id="guild-emblem">⚔️</div>
+            <span class="hero-level-chip" id="guild-level-chip">LV. 1</span>
+          </div>
+
+          <div class="hero-identity">
+            <div class="hero-name-row">
+              <h2 id="guild-hero-name">Kristin</h2>
+              <span class="hero-class-tag" id="guild-hero-class">C++ Whiteboard Adventurer</span>
+            </div>
+            <p class="hero-title-line" id="guild-hero-title">Novice Coder · 初階白板見習生</p>
+            <div class="guild-xp-wrap">
+              <div class="xp-track xp-track-lg">
+                <div class="xp-fill" id="guild-xp-fill" style="width: 0%"></div>
+              </div>
+              <div class="guild-xp-captions">
+                <span id="guild-xp-detail">0 / 100 EXP to Level 2</span>
+                <span id="guild-total-xp">Total Earned: 0 EXP</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-kpis">
+            <div class="kpi-tile">
+              <span class="kpi-val" id="kpi-quests">0</span>
+              <span class="kpi-lbl">Quests Cleared</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-val" id="kpi-bosses">0</span>
+              <span class="kpi-lbl">Bosses Slain</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-val" id="kpi-streak">0</span>
+              <span class="kpi-lbl">Day Streak</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Stats Radar + Stat Bars -->
+        <div class="guild-mid-grid">
+          <section class="card radar-card">
+            <div class="block-header">
+              <h3>📊 Six-Dimension Interview Radar</h3>
+              <span class="muted-note">Scale 0 &ndash; 100 (Base 10)</span>
+            </div>
+            <div class="radar-svg-wrap" id="radar-svg-container"></div>
+          </section>
+
+          <section class="card stats-detail-card">
+            <div class="block-header">
+              <h3>⚡ Hero Attributes</h3>
+            </div>
+            <div class="stat-bars-list" id="guild-stat-bars"></div>
+          </section>
+        </div>
+
+        <!-- Skill Tree + Monster Bounties -->
+        <div class="guild-mid-grid">
+          <section class="card">
+            <div class="block-header">
+              <h3>🌳 Core Pattern Skill Tree</h3>
+              <span class="muted-note">Mastery Lv. 0 &rarr; Lv. 5</span>
+            </div>
+            <div class="skill-tree-grid" id="guild-skill-tree"></div>
+          </section>
+
+          <section class="card">
+            <div class="block-header">
+              <h3>👾 Monster Bounty Board (Curse Breakers)</h3>
+              <span class="muted-note">3 clean sessions in a row = Slain!</span>
+            </div>
+            <div class="bounty-cards-list" id="guild-bounties"></div>
+          </section>
+        </div>
+
+        <!-- Quest Log Chronicle -->
+        <section class="card">
+          <div class="block-header">
+            <h3>📜 Adventure Chronicle (Graded Quests)</h3>
+            <span class="pill-count" id="guild-quest-count">0 Quests</span>
+          </div>
+          <div class="quest-chronicle-list" id="guild-quest-log"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL 1: FINISH QUEST & AI INTERVIEWER HANDOFF -->
+  <dialog id="finish-dialog" closedby="any" aria-labelledby="finish-dialog-title">
+    <div class="dialog-body">
+      <div class="dialog-header">
+        <h1 id="finish-dialog-title">🏆 Quest Complete — Flight Telemetry Ready</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn-icon" aria-label="Close dialog">&times;</button>
+        </form>
+      </div>
+
+      <p class="dialog-lead" id="finish-save-banner">
+        ✅ Synced to Antigravity in the background! Just switch to chat and tell me you are done.
+      </p>
+
+      <div class="finish-summary-grid" id="finish-summary-stats"></div>
+
+      <details class="phrases-drawer">
+        <summary>Optional Manual Backup (Copy / Download JSON)</summary>
+        <div class="handoff-box" style="margin-top: 0.55rem;">
+          <textarea id="handoff-prompt-box" class="handoff-textarea" readonly rows="3"></textarea>
+          <div class="handoff-actions">
+            <button type="button" class="btn btn-subtle" id="btn-copy-chat-prompt">📋 Copy Prompt</button>
+            <button type="button" class="btn btn-subtle" id="btn-copy-full-bundle">📦 Copy Full Telemetry Bundle</button>
+            <button type="button" class="btn btn-subtle" id="btn-download-json">💾 Download .json</button>
+          </div>
+          <p class="copy-toast" id="copy-feedback" aria-live="polite"></p>
+        </div>
+      </details>
+
+      <form method="dialog" class="dialog-footer">
+        <button type="submit" value="replay" class="btn btn-primary" id="btn-jump-replay" autofocus>📼 Watch Flight Replay</button>
+        <button type="submit" value="done" class="btn btn-ghost">Keep Editing</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: RESET SESSION CONFIRMATION -->
+  <dialog id="reset-dialog" closedby="any" aria-labelledby="reset-dialog-title">
+    <div class="dialog-body dialog-sm">
+      <div class="dialog-header">
+        <h1 id="reset-dialog-title">Start a Fresh Blank Session?</h1>
+        <form method="dialog">
+          <button type="submit" value="cancel" class="btn-icon" aria-label="Close dialog">&times;</button>
+        </form>
+      </div>
+      <p class="dialog-lead">This clears the current timer, flight log, and editor buffer to a clean interview template.</p>
+      <form method="dialog" class="dialog-footer">
+        <button type="submit" value="cancel" class="btn btn-subtle" autofocus>Cancel</button>
+        <button type="submit" value="confirm-reset" class="btn btn-danger">Reset Arena</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="./hero_data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

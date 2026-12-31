@@ -1,0 +1,12 @@
+# Pending dashboard designs (kept local-only for now)
+dashboards.html
+dashboards.css
+dashboards.js
+activity_data.js
+
+# Local session logs & OS/Python artifacts
+sessions/
+.DS_Store
+__pycache__/
+*.pyc
+*.tmp
