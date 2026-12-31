@@ -153,7 +153,8 @@
   }
 
   // --- State ---
-  const SYNC_HOST = window.location.hostname || "127.0.0.1";
+  const isRemoteHttps = window.location.protocol === "https:";
+  const SYNC_HOST = !window.location.hostname || isRemoteHttps ? "127.0.0.1" : window.location.hostname;
   const SYNC_BASE_URL = `http://${SYNC_HOST}:8765`;
   const presets = Array.isArray(window.QUEST_PRESETS) ? window.QUEST_PRESETS : [];
   let heroState = window.HERO_STATE || {};
